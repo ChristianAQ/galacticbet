@@ -369,6 +369,15 @@ function GameCard({
           </span>
         )}
       </button>
+      {/* The match itself (preview, line-ups, live, report), folded or not. */}
+      <Link
+        to={`/partido/${encodeURIComponent(game.matchId)}`}
+        className="bet-game-match"
+        aria-label={`Ver el partido ${game.home} – ${game.away}`}
+      >
+        Ver partido
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
       {open && (
         <div className="bet-game-body" id={bodyId}>
           {game.market && <OutcomeChances market={game.market} home={game.home} away={game.away} />}
@@ -424,10 +433,6 @@ function GameCard({
             <MatchOptions options={game.options} home={game.home} away={game.away} recommended={pick} />
           ) : null}
           <Why analysis={analysis} game={game} pick={valued ? undefined : pick} onHelp={onHelp} />
-          <Link to={`/partido/${encodeURIComponent(game.matchId)}`} className="bet-game-link">
-            Ficha del partido
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
         </div>
       )}
     </li>

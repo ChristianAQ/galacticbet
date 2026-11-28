@@ -104,6 +104,8 @@ export interface MachineOptions {
 /** Freezes what is missing of the slips of the rounds about to close. `failed` when the AI could not give its own. */
 export async function runMachinePicks(db: Firestore, options: MachineOptions): Promise<{ frozen: number; failed?: boolean }> {
   const now = options.now ?? Date.now();
+  // This run's clock: `now` plus the time spent (the AI takes minutes).
+  const started = Date.now();
   const log = options.log ?? console.log;
   const matches = options.matches ?? (await readCalendars(db, now));
   const closing = closingRounds(matches, now);
@@ -198,7 +200,7 @@ export async function runMachinePicks(db: Firestore, options: MachineOptions): P
     return { frozen: 0, ...(failed ? { failed } : {}) };
   }
   // Written only before each round closes: a late run never touches a closed round.
-  const at = Date.now();
+  const at = now + (Date.now() - started);
   for (const [seasonId, doc] of docs) {
     for (const r of closing) {
       if (r.seasonId !== seasonId) continue;

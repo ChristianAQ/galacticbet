@@ -567,9 +567,16 @@ function claudeCommand(args: string[]): [string, string[]] {
  * process sees no other secret of the job. Without a token (local tests) it
  * uses the CLI's own login.
  */
+/** Claude for every task: Opus 5.5 with high effort (the variables CLAUDE_MODEL and CLAUDE_EFFORT change it). */
+export const CLAUDE_MODEL = "claude-opus-5-5";
+export const CLAUDE_EFFORT = "high";
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
 export function claudeCodeRunner(options: {
   token: string;
   model?: string;
+  /** low, medium, high, xhigh or max. */
+  effort?: string;
   timeoutMs?: number;
   log?: (m: string) => void;
   task?: AiTask;
@@ -594,7 +601,10 @@ export function claudeCodeRunner(options: {
       "--no-session-persistence",
       "--strict-mcp-config",
       "--disable-slash-commands",
-      ...(options.model ? ["--model", options.model] : []),
+      "--model",
+      options.model || CLAUDE_MODEL,
+      "--effort",
+      options.effort && EFFORTS.includes(options.effort) ? options.effort : CLAUDE_EFFORT,
     ];
     const env: NodeJS.ProcessEnv = options.token
       ? {

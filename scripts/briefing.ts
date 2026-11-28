@@ -21,7 +21,7 @@ function ais(prompt: (o: { web: boolean }) => string, schema: object, label: str
       name: "Claude",
       run: claudeCodeRunner({
         token,
-        model: process.env.CLAUDE_MODEL?.trim() || undefined,
+        model: process.env.CLAUDE_MODEL?.trim() || undefined, effort: process.env.CLAUDE_EFFORT?.trim().toLowerCase() || undefined,
         timeoutMs: 8 * 60_000,
         task: { system: prompt({ web: true }), schema },
       }),

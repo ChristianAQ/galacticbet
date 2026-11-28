@@ -1473,15 +1473,21 @@
   flex-shrink: 0;
   color: var(--ink-3);
 }
-.bet-game-link {
-  display: inline-flex;
+/* «Ver partido»: under the fixture, folded or not; the toggle stays the card. */
+.bet-game-match {
+  display: flex;
   align-items: center;
-  justify-self: start;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 2px;
   min-height: 40px;
+  margin: -6px 0 0;
+  padding: 0 16px 8px;
   color: var(--ink-2);
   font-size: var(--text-sm);
   font-weight: 650;
+}
+.bet-game-match:active {
+  color: var(--ink);
 }
 .bet-why-help {
   display: inline-flex;

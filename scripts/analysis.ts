@@ -44,7 +44,7 @@ const clock = new Intl.DateTimeFormat("es", {
 // The AIs in order: Claude with the plan's token, then free Gemini if Claude
 // fails (or first, with the repository variable ANALYSIS_AI=gemini).
 const ais: { name: string; run: ClaudeRunner }[] = [];
-if (token) ais.push({ name: "Claude", run: claudeCodeRunner({ token, model: process.env.CLAUDE_MODEL?.trim() || undefined }) });
+if (token) ais.push({ name: "Claude", run: claudeCodeRunner({ token, model: process.env.CLAUDE_MODEL?.trim() || undefined, effort: process.env.CLAUDE_EFFORT?.trim().toLowerCase() || undefined }) });
 if (geminiKey) ais.push({ name: "Gemini", run: geminiRunner({ apiKey: geminiKey, model: process.env.GEMINI_MODEL?.trim() || undefined }) });
 if (process.env.ANALYSIS_AI?.trim().toLowerCase() === "gemini") ais.reverse();
 const run = () =>

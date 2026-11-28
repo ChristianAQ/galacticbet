@@ -226,8 +226,10 @@ secrets**:
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token de tu plan de Claude (Pro o superior). Créalo una vez en tu ordenador con `claude setup-token` (Claude Code instalado). Dura un año. |
 | `GEMINI_API_KEY` | Opcional, de respaldo gratis. Clave de [Google AI Studio](https://aistudio.google.com/apikey) («Create API key»), **sin activar la facturación** para que siga en el nivel gratuito. Las suscripciones de Gemini (Plus, Pro) no incluyen la API. |
 
-Opcional, en **Variables**: `CLAUDE_MODEL` para elegir el modelo (si no, el
-de tu plan por defecto), `GEMINI_MODEL` (si no, `gemini-3.8-flash`) y
+Claude usa **Opus 5.5 con esfuerzo alto** (`claude-opus-5-5`, `--effort
+high`), en el análisis y en la portada de Inicio. Opcional, en **Variables**:
+`CLAUDE_MODEL` para otro modelo y `CLAUDE_EFFORT` (low, medium, high, xhigh
+o max) para otro esfuerzo, `GEMINI_MODEL` (si no, `gemini-3.8-flash`) y
 `ANALYSIS_AI=gemini` para que Gemini vaya primero. Cada análisis consume uso de tu plan como una
 conversación normal de Claude Code; no se paga nada aparte.
 
