@@ -32,3 +32,7 @@ GitHub Actions puede retrasar o saltarse ejecuciones programadas; por eso la tar
 4. Un HTTP 401/403 requiere revisar la clave o el acceso; un 429, revisar los consumos diarios/mensuales. No pegar credenciales en incidencias ni logs.
 
 Las pruebas locales cubren el cliente HTTP con respuestas simuladas, alias y rechazo de coincidencias, fechas, cuotas, prórroga/penaltis y prioridad de fuentes. Las pruebas del emulador verifican publicación, puntos de ambos modos, repetición sin escrituras, recuperación del cálculo tras fallos y protección de resultados rápidos frente al calendario retrasado.
+
+## Resultados atrasados: ESPN como respaldo
+
+Si un partido debería haber terminado hace más de 2 h 15 min y sigue sin resultado (Football-Data a veces tarda: el 28/11/2026 dejó cuatro partidos de LaLiga «sin jugar» más de un día, y SportAPI solo mira 8 horas atrás), la sincronización completa toma el marcador final del listado de ESPN y lo publica como **provisional** (`resultProvider: "ESPN"`), puntuándolo igual que los de SportAPI. Solo resultados a 90 minutos (`STATUS_FULL_TIME`; nunca prórroga ni penaltis), con los dos equipos emparejados, a esa hora y en esa competición, y de la última semana. El resultado oficial de Football-Data lo sustituye en cuanto llega; mientras siga «sin jugar», no lo borra.

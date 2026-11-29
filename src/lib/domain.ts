@@ -32,7 +32,8 @@ export interface Match {
   halfTimeHomeScore?: number | null;
   halfTimeAwayScore?: number | null;
   winner?: Outcome | null;
-  resultProvider?: "SportAPI";
+  /** A provisional result before the official one (Football-Data), which always wins. */
+  resultProvider?: "SportAPI" | "ESPN";
   sportApiId?: string;
   homeCrest?: string;
   awayCrest?: string;

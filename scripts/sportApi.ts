@@ -121,7 +121,7 @@ export function applySportFixture(
   // Official completed scores always take precedence, including later corrections.
   if (
     match.status === "FINISHED" &&
-    match.resultProvider !== "SportAPI" &&
+    !match.resultProvider &&
     match.homeScore !== null &&
     match.awayScore !== null
   )
@@ -152,11 +152,11 @@ export function applySportFixture(
   };
 }
 
-/** A delayed primary response must not reopen a fixture or remove its faster score. */
+/** A delayed primary response must not reopen a fixture or remove its faster score (SportAPI or ESPN). */
 export function preserveSportResult(incoming: Match, previous?: Match): Match {
   if (
     !previous ||
-    previous.resultProvider !== "SportAPI" ||
+    !previous.resultProvider ||
     previous.id !== incoming.id ||
     previous.competition !== incoming.competition ||
     previous.utcDate !== incoming.utcDate ||
@@ -173,7 +173,7 @@ export function preserveSportResult(incoming: Match, previous?: Match): Match {
   return {
     ...incoming,
     resultProvider: previous.resultProvider,
-    sportApiId: previous.sportApiId,
+    ...(previous.sportApiId ? { sportApiId: previous.sportApiId } : {}),
     homeScore: previous.homeScore,
     awayScore: previous.awayScore,
     status: previous.status,

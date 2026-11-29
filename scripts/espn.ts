@@ -158,7 +158,15 @@ export interface EspnEvent {
   away: string;
   homeId: string;
   awayId: string;
+  /** ESPN's state («STATUS_FULL_TIME», «STATUS_FINAL_AET»…) and score, when the listing has them. */
+  state?: string;
+  homeScore?: number;
+  awayScore?: number;
 }
+const goalsOf = (value: unknown) => {
+  const n = typeof value === "number" ? value : typeof value === "string" && /^\d{1,2}$/.test(value) ? Number(value) : NaN;
+  return Number.isInteger(n) && n >= 0 && n < 50 ? n : undefined;
+};
 function eventFromCompetition(
   value: unknown,
   competition: Match["competition"],
@@ -193,6 +201,9 @@ function eventFromCompetition(
     awayId = identifier(awayTeam.id);
   if (!homeName || !awayName || !homeId || !awayId || homeId === awayId)
     return null;
+  const state = text(row(row(event.status).type).name);
+  const homeScore = goalsOf(home[0].score),
+    awayScore = goalsOf(away[0].score);
   return {
     id,
     competition,
@@ -201,6 +212,8 @@ function eventFromCompetition(
     away: awayName,
     homeId,
     awayId,
+    ...(state ? { state } : {}),
+    ...(homeScore !== undefined && awayScore !== undefined ? { homeScore, awayScore } : {}),
   };
 }
 export function parseEspnScoreboard(

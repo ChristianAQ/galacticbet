@@ -57,7 +57,7 @@ export function validCalendarMatch(value: unknown): value is Match {
     ) &&
     Number.isFinite(Date.parse(m.utcDate as string)) &&
     Number.isInteger(m.matchday) &&
-    (m.resultProvider === undefined || m.resultProvider === "SportAPI") &&
+    (m.resultProvider === undefined || m.resultProvider === "SportAPI" || m.resultProvider === "ESPN") &&
     (m.sportApiId === undefined ||
       (typeof m.sportApiId === "string" && /^\d{1,30}$/.test(m.sportApiId))) &&
     [m.homeTeamId, m.awayTeamId].every(

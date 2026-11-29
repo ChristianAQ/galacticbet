@@ -36,7 +36,7 @@ export interface LiveMatch {
   homeScore: number | null;
   awayScore: number | null;
   winner?: Outcome | null;
-  provider?: "SportAPI";
+  provider?: "SportAPI" | "ESPN";
   minute?: string;
   minuteAt?: number;
   events: LiveEvent[];
@@ -151,7 +151,7 @@ function decodeMatch(value: unknown): LiveMatch | null {
       m.winner === null ||
       ["1", "X", "2"].includes(m.winner as string)
     ) ||
-    !(m.provider === undefined || m.provider === "SportAPI") ||
+    !(m.provider === undefined || m.provider === "SportAPI" || m.provider === "ESPN") ||
     !Array.isArray(m.events)
   )
     return null;
@@ -163,7 +163,7 @@ function decodeMatch(value: unknown): LiveMatch | null {
     homeScore: m.homeScore as number | null,
     awayScore: m.awayScore as number | null,
     ...(m.winner !== undefined ? { winner: m.winner as Outcome | null } : {}),
-    ...(m.provider ? { provider: "SportAPI" as const } : {}),
+    ...(m.provider ? { provider: m.provider as "SportAPI" | "ESPN" } : {}),
     ...(minute && Number.isSafeInteger(m.minuteAt)
       ? { minute, minuteAt: m.minuteAt as number }
       : {}),
@@ -211,7 +211,8 @@ export function applyLiveBoard(matches: Match[], board: LiveBoard | null) {
       !l ||
       !["IN_PLAY", "PAUSED", "FINISHED"].includes(l.status) ||
       closed.includes(match.status) ||
-      (hasPublishedResult(match) && match.resultProvider !== "SportAPI") ||
+      // An official result stays; a provisional one (SportAPI, ESPN) can be improved.
+      (hasPublishedResult(match) && !match.resultProvider) ||
       (match.status === "FINISHED" && l.status !== "FINISHED") ||
       (l.status === match.status &&
         l.homeScore === match.homeScore &&

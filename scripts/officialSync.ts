@@ -6,6 +6,7 @@ import type { Match } from "../src/lib/domain";
 import { type ApiMatch } from "./normalize";
 import { syncCalendars } from "./calendarSync";
 import { recompute } from "./recompute";
+import { finishFromEspn } from "./espnResults";
 import { notifyCompletedRounds, notifyPendingRounds } from "./notifications";
 import { syncMatchInsights } from "./syncMatchInsights";
 import { syncNews } from "./syncNews";
@@ -96,6 +97,12 @@ export async function officialSync(db: Firestore, token: string) {
     throw new Error(
       "No se pudo sincronizar ninguna competición. Revisa acceso y disponibilidad del proveedor.",
     );
+  // Overdue matches the official provider has not closed yet: ESPN's final score, provisional.
+  try {
+    await finishFromEspn(db, cache);
+  } catch (error) {
+    console.warn(`::warning::Resultados ESPN: ${error instanceof Error ? error.message : "no disponibles"}; se reintentará.`);
+  }
   const completed = await recompute(db, cache, policies);
   // Avisos never hold up or break the official results.
   await notifyCompletedRounds(db, completed);
