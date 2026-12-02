@@ -51,7 +51,7 @@ const nav = [
   { to: "/", label: "Inicio", icon: Home },
   { to: "/ligas", label: "Ligas", icon: CalendarDays },
   { to: "/quiniela", label: "Quiniela", icon: Target },
-  { to: "/apuestas", label: "Apuestas", icon: Sparkles },
+  { to: "/analisis", label: "Análisis", icon: Sparkles },
 ];
 const storedCalendar = () => (configured ? loadMatches.peek() ?? [] : []);
 
@@ -322,9 +322,11 @@ export default function App() {
         }
       />
       <Route
-        path="/apuestas"
+        path="/analisis"
         element={<AnalysisPage matches={matches} demo={demo} loading={loading} />}
       />
+      {/* The section was «Apuestas»: old links and shortcuts still land on it. */}
+      <Route path="/apuestas" element={<Navigate to="/analisis" replace />} />
       <Route path="/clasificacion" element={<LegacyStandingsRoute />} />
       <Route
         path="/perfil"

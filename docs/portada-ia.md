@@ -39,7 +39,7 @@ siguiente.
    sincronización (`news/football`, todas las competiciones) de los últimos
    4 días, sin repetir, como mucho 18. La IA los usa para explicar los
    partidos (bajas, rachas, cambios de entrenador), no para listarlos.
-3. **IA:** la misma que en Apuestas y en el mismo orden: Claude con el plan
+3. **IA:** la misma que en Análisis y en el mismo orden: Claude con el plan
    (`CLAUDE_CODE_OAUTH_TOKEN`; puede hacer como mucho 4 búsquedas web para
    confirmar bajas) y, si falla, Gemini gratis (`GEMINI_API_KEY`, sin
    búsqueda web). `ANALYSIS_AI=gemini` pone Gemini primero.

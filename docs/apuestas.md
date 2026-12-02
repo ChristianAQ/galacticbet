@@ -1,6 +1,6 @@
-# Apuestas: análisis de la IA
+# Análisis de la IA
 
-La pestaña **Apuestas** (`#/apuestas`) muestra, para cada día de LaLiga o
+La pestaña **Análisis** (`#/analisis`; el antiguo `#/apuestas` redirige aquí) muestra, para cada día de LaLiga o
 Champions, las apuestas de bet365 (u otra casa española si bet365 no está al
 día) en las que la IA ve valor: las que pagan más de lo que deberían según su
 probabilidad. Para cada partido da también una recomendación, todas sus cuotas
@@ -175,12 +175,26 @@ Lo importante se ve de un vistazo, con gráficas:
   IA. «Paga bien · +5 %» desde +3 % (de cada 10 €, volverían 10,50 € de
   media), «Paga lo justo» entre −2 % y +2 % y «Paga poco · −4 %» desde −3 %.
 
-Para moverse: bajo el titular, accesos a «Con valor», «Combinada»,
-«Partidos» e «Historial». Cada partido aparece plegado en una línea (su
-recomendación, cuota y valor); al tocarlo se abre con sus gráficas, todas
-sus cuotas y el «Por qué». Si su recomendación ya está entre las apuestas
-con valor, no se repite: un acceso lleva hasta ella. Lo que significa cada
-dato está una sola vez, en «Cómo leer el análisis» (el «?» de arriba).
+Orden de la página, de arriba abajo, sin repetir nada:
+
+1. **Informe del día:** competición y fecha, titular, resumen y la ficha
+   «Hecho por IA · modelo · hace N minutos» (plegada: qué hizo la IA, cuotas,
+   mercado, estadísticas y alcance).
+2. **Combinada de valor:** una fila plegada con su cuota total; al abrirla,
+   sus apuestas y si compensa. Debajo, tu combinada si estás armando una.
+3. **Partidos** («N apuestas pagan bien»): cada partido plegado en una línea
+   con su recomendación, cuota, cuánto paga y «+N que paga(n) bien» si tiene
+   más apuestas con valor. Al abrirlo: ¿Quién gana?, Goles, Forma, la
+   **Recomendación** completa («¿Compensa?», ＋ Combinada), «También paga
+   bien» con las otras apuestas con valor del partido, todas sus cuotas y el
+   «Por qué». «Ver partido» abre su ficha. Cada apuesta aparece una sola vez,
+   dentro de su partido.
+4. **Historial:** una tabla con aciertos y balance de «Lo que paga bien»,
+   «Recomendaciones» y «Combinadas». Sin apuestas resueltas, una sola línea
+   que explica cuándo aparecerán.
+
+Lo que significa cada dato está una sola vez, en «Cómo leer el análisis» (el
+«?» de arriba).
 
 El texto queda en segundo plano, plegado en «Por qué y de dónde sale»: la
 previa, el motivo, el riesgo y el origen de cada dato (cuotas, casa y hora;

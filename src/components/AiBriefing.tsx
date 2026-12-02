@@ -22,7 +22,7 @@ function ago(iso: string, now: number) {
   return hours < 48 ? "Ayer" : day.format(new Date(iso));
 }
 
-/** The AI's tag: what it chose and wrote is marked, as in Apuestas. */
+/** The AI's tag: what it chose and wrote is marked, as in Análisis. */
 function AiTag() {
   return (
     <span className="briefing-tag" title="Elegido y escrito por la IA">

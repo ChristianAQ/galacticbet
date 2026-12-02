@@ -1,16 +1,15 @@
 import {
   AlertTriangle,
-  ArrowUp,
   CalendarClock,
   Check,
   ChevronDown,
   ChevronRight,
   CircleHelp,
-  Minus,
+  Layers,
   Sparkles,
+  Minus,
   X,
 } from "lucide-react";
-import { flushSync } from "react-dom";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import CompetitionLogo from "../components/CompetitionLogo";
@@ -42,13 +41,13 @@ import {
 } from "../lib/bettingAnalysis";
 import { competitionName } from "../lib/competitions";
 import type { Match } from "../lib/domain";
-import { BreakEven, GoalChances, OutcomeChances, SourceTag, ValueOverview } from "../components/BetCharts";
+import { BreakEven, GoalChances, OutcomeChances, SourceTag } from "../components/BetCharts";
 import { ComboCard, ComboPanel, ComboResult, ComboToggle, ValueChip } from "../components/BetCombo";
 import { ConfidenceChip, MatchOptions } from "../components/BetOptions";
 import BetGuide from "../components/BetGuide";
 import TeamForm from "../components/TeamForm";
 import { demoAnalysisBoard } from "../lib/demoAnalysis";
-import { haptic, prefersReducedMotion } from "../lib/motion";
+import { haptic } from "../lib/motion";
 import { useAnalysisBoard } from "../lib/useAnalysisBoard";
 import "../styles/analysis.css";
 
@@ -195,9 +194,9 @@ function ReportSheet({ analysis }: { analysis: BettingAnalysis }) {
   return (
     <details className="bet-sheet">
       <summary>
-        <SourceTag kind="ia" />
+        <Sparkles size={15} aria-hidden="true" />
         <span>
-          Informe elaborado por IA · <b>{model}</b>
+          Hecho por IA · <b>{model}</b> · {relative(analysis.generatedAt)}
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
@@ -257,47 +256,36 @@ interface Slip {
 
 /** Where a bet with value sits on the page (a match can have two). */
 const pickAnchor = (pick: AnalysisPick) => `bet-pick-${pickKey(pick).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
-const scrollTo = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 
-function PickCard({
-  analysis,
+/** A bet in full inside its match: what, price, verdict, chance, «¿Compensa?» and, for the extra ones, why. */
+function PickBlock({
   pick,
   game,
   match,
-  index,
+  title,
   slip,
-  onHelp,
+  reason = false,
 }: {
-  analysis: BettingAnalysis;
   pick: AnalysisPick;
-  game?: AnalysisMatch;
+  game: AnalysisMatch;
   match?: Match;
-  index: number;
+  title: string;
   slip?: Slip;
-  onHelp: () => void;
+  reason?: boolean;
 }) {
-  const home = game?.home ?? match?.home ?? "Local";
-  const away = game?.away ?? match?.away ?? "Visitante";
   return (
-    <li className="bet-pick" id={pickAnchor(pick)} style={{ "--i": index } as CSSProperties}>
-      <Link className="bet-pick-match" to={`/partido/${encodeURIComponent(pick.matchId)}`}>
-        <Crest src={game?.homeCrest} />
-        <Crest src={game?.awayCrest} />
+    <div className="bet-best" id={pickAnchor(pick)}>
+      <div className="bet-best-main">
         <span>
-          {home} – {away}
+          <span className="eyebrow">
+            {title} · {MARKET_NAMES[pick.market]}
+          </span>
+          <strong>{pickLabel(pick, game.home, game.away)}</strong>
         </span>
-        {game && <time dateTime={game.utcDate}>{hour.format(new Date(game.utcDate))}</time>}
-      </Link>
-      <div className="bet-pick-main">
-        <div className="bet-pick-bet">
-          <span className="eyebrow">{MARKET_NAMES[pick.market]}</span>
-          <h3>{pickLabel(pick, home, away)}</h3>
-        </div>
-        <div className="bet-pick-price">
-          <strong className="numeral">{odds.format(pick.price)}</strong>
+        <span className="bet-best-price">
+          <b className="numeral">{odds.format(pick.price)}</b>
           <small>{pick.book ?? "bet365"}</small>
-        </div>
+        </span>
       </div>
       <div className="bet-pick-tags">
         <ValueChip pick={pick} />
@@ -306,15 +294,15 @@ function PickCard({
         {slip && <ComboToggle pick={pick} inSlip={slip.has(pick)} onToggle={slip.toggle} />}
       </div>
       <BreakEven pick={pick} />
-      <Why analysis={analysis} game={game} pick={pick} preview={false} onHelp={onHelp} />
-    </li>
+      {reason && pick.reason && <p className="bet-best-reason">{pick.reason}</p>}
+    </div>
   );
 }
 
 /**
- * One match, folded to a line: the teams and the recommendation with its
- * price. Open, the charts, the recommendation in full (or where it already
- * is, among the bets with value), every price and the words.
+ * One match, folded to a line: the teams and the AI's recommendation with
+ * its price and verdict. Open: the market and the form, the recommendation in
+ * full, any other bet of the match that pays well, every price and the words.
  */
 function GameCard({
   analysis,
@@ -322,7 +310,7 @@ function GameCard({
   match,
   matches,
   index,
-  valued,
+  valuePicks,
   slip,
   open,
   onToggle,
@@ -333,7 +321,8 @@ function GameCard({
   match?: Match;
   matches: Match[];
   index: number;
-  valued: boolean;
+  /** This match's bets that pay well. */
+  valuePicks: AnalysisPick[];
   slip?: Slip;
   open: boolean;
   onToggle: () => void;
@@ -341,6 +330,7 @@ function GameCard({
 }) {
   const pick = game.pick;
   const bodyId = `bet-game-body-${game.matchId}`;
+  const others = valuePicks.filter((p) => !pick || pickKey(p) !== pickKey(pick));
   return (
     <li className={`bet-game${open ? " is-open" : ""}`} id={`bet-game-${game.matchId}`} style={{ "--i": index } as CSSProperties}>
       <button type="button" className="bet-game-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
@@ -356,14 +346,17 @@ function GameCard({
         {pick && !open && (
           <span className="bet-game-summary">
             <span>
-              <small>
-                {valued ? "Con valor" : "Recomendación"} <SourceTag kind="ia" />
-              </small>
+              <small>Recomendación</small>
               <strong>{pickLabel(pick, game.home, game.away)}</strong>
             </span>
             <b className="numeral">{odds.format(pick.price)}</b>
             <span className="bet-game-summary-tags">
               <ValueChip pick={pick} />
+              {others.length > 0 && (
+                <span className="bet-game-more">
+                  +{others.length} {others.length === 1 ? "que paga bien" : "que pagan bien"}
+                </span>
+              )}
               <ResultBadge pick={pick} match={match} />
             </span>
           </span>
@@ -397,45 +390,37 @@ function GameCard({
               </span>
             </div>
           )}
-          {pick &&
-            (valued ? (
-              // Already in full among the bets with value: a way there, not a copy.
-              <button type="button" className="bet-best-link" onClick={() => scrollTo(pickAnchor(pick))}>
-                <span>
-                  <span className="eyebrow">Con valor</span>
-                  <strong>{pickLabel(pick, game.home, game.away)}</strong>
-                </span>
-                <b className="numeral">{odds.format(pick.price)}</b>
-                <ArrowUp size={18} aria-label="Ver en apuestas con valor" />
-              </button>
-            ) : (
-              <div className="bet-best">
-                <div className="bet-best-main">
-                  <span>
-                    <span className="eyebrow">Recomendación IA · {MARKET_NAMES[pick.market]}</span>
-                    <strong>{pickLabel(pick, game.home, game.away)}</strong>
-                  </span>
-                  <span className="bet-best-price">
-                    <b className="numeral">{odds.format(pick.price)}</b>
-                    <small>{pick.book ?? "bet365"}</small>
-                  </span>
-                </div>
-                <div className="bet-pick-tags">
-                  <ValueChip pick={pick} />
-                  <ConfidenceChip chance={winChance(pick)} />
-                  <ResultBadge pick={pick} match={match} />
-                  {slip && <ComboToggle pick={pick} inSlip={slip.has(pick)} onToggle={slip.toggle} />}
-                </div>
-                <BreakEven pick={pick} />
-              </div>
-            ))}
+          {pick && <PickBlock pick={pick} game={game} match={match} title="Recomendación" slip={slip} />}
+          {others.map((p) => (
+            <PickBlock key={pickKey(p)} pick={p} game={game} match={match} title="También paga bien" slip={slip} reason />
+          ))}
           {game.options?.length ? (
             <MatchOptions options={game.options} home={game.home} away={game.away} recommended={pick} />
           ) : null}
-          <Why analysis={analysis} game={game} pick={valued ? undefined : pick} onHelp={onHelp} />
+          <Why analysis={analysis} game={game} pick={pick} onHelp={onHelp} />
         </div>
       )}
     </li>
+  );
+}
+
+/** «Combinada de valor»: one row with its price; open, the whole of it. */
+function ComboRow({ analysis, games, byId }: { analysis: BettingAnalysis; games: Map<string, AnalysisMatch>; byId: Map<string, Match> }) {
+  const combo = comboLegs(analysis);
+  if (combo.length < 2) return null;
+  return (
+    <details className="bet-hl-combo">
+      <summary>
+        <Layers size={17} aria-hidden="true" />
+        <span>
+          <strong>Combinada de valor</strong>
+          <small>{combo.length} apuestas que pagan bien, de distintos partidos</small>
+        </span>
+        <b className="numeral">{odds.format(comboOf(combo).price)}</b>
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      <ComboCard legs={combo} games={games} byId={byId} />
+    </details>
   );
 }
 
@@ -457,7 +442,6 @@ function AnalysisDay({
   onHelp: () => void;
 }) {
   const games = new Map(analysis.matches.map((m) => [m.matchId, m]));
-  const combo = comboLegs(analysis);
   // Folded matches: a short list to scan; a single match opens on its own.
   const [opened, setOpened] = useState<{ id: string; ids: Set<string> }>(() => ({
     id: analysis.id,
@@ -469,149 +453,125 @@ function AnalysisDay({
     if (!ids.delete(matchId)) ids.add(matchId);
     setOpened({ id: analysis.id, ids });
   };
-  // From «De un vistazo»: open that match and go to it.
-  const open = (matchId: string) => {
-    flushSync(() => setOpened({ id: analysis.id, ids: new Set(openIds).add(matchId) }));
-    scrollTo(`bet-game-${matchId}`);
-  };
-  const sections = [
-    { id: "bet-sec-valor", label: "Con valor", count: analysis.picks.length },
-    ...(combo.length >= 2 ? [{ id: "bet-sec-combo", label: "Combinada", count: combo.length }] : []),
-    { id: "bet-sec-partidos", label: "Partidos", count: analysis.matches.length },
-    { id: "bet-historial", label: "Historial" },
-  ];
   return (
     <article className={`bet-day${latest ? " is-latest" : ""}`} aria-labelledby={`bet-${analysis.id}`}>
-      <header className="bet-day-head">
-        <CompetitionLogo code={analysis.competition} small />
-        <span>
-          {competitionName(analysis.competition, true)} · {day.format(dayOf(analysis))}
-        </span>
-        <small>
-          <Sparkles size={13} aria-hidden="true" /> {relative(analysis.generatedAt)}
-        </small>
-      </header>
-      <h2 id={`bet-${analysis.id}`}>{analysis.headline}</h2>
-      <p className="bet-summary">
-        <SourceTag kind="ia" /> {analysis.summary}
-      </p>
-      <ReportSheet analysis={analysis} />
-      <nav className="bet-jump" aria-label="Ir a una parte del análisis">
-        {sections.map((section) => (
-          <button key={section.id} type="button" onClick={() => scrollTo(section.id)}>
-            {section.label}
-            {"count" in section && <small>{section.count}</small>}
-          </button>
-        ))}
-      </nav>
+      <section className="bet-report">
+        <header className="bet-day-head">
+          <CompetitionLogo code={analysis.competition} small />
+          <span>
+            {competitionName(analysis.competition, true)} · {day.format(dayOf(analysis))}
+          </span>
+        </header>
+        <h2 id={`bet-${analysis.id}`}>{analysis.headline}</h2>
+        <p className="bet-summary">{analysis.summary}</p>
+        <ReportSheet analysis={analysis} />
+      </section>
+      <ComboRow analysis={analysis} games={games} byId={byId} />
       {slip && slipLegs.length > 0 && (
         <ComboPanel legs={slipLegs} games={games} onRemove={slip.toggle} onClear={slip.clear} />
       )}
-      <ValueOverview matches={analysis.matches} onOpen={open} />
-      <h3 className="bet-subhead" id="bet-sec-valor">
-        Apuestas con valor <SourceTag kind="ia" /> <small>{analysis.picks.length || "ninguna hoy"}</small>
-      </h3>
-      {analysis.picks.length ? (
-        <ol className="bet-picks">
-          {analysis.picks.map((pick, i) => (
-            <PickCard
-              key={pickKey(pick)}
+      <section className="bet-section" aria-labelledby={`bet-games-${analysis.id}`}>
+        <h3 className="bet-subhead" id={`bet-games-${analysis.id}`}>
+          Partidos{" "}
+          <small>
+            {analysis.picks.length
+              ? `${analysis.picks.length} ${analysis.picks.length === 1 ? "apuesta paga" : "apuestas pagan"} bien`
+              : "Ninguna cuota paga bien"}
+          </small>
+        </h3>
+        <ul className="bet-games">
+          {analysis.matches.map((m, i) => (
+            <GameCard
+              key={m.matchId}
               analysis={analysis}
-              pick={pick}
-              game={games.get(pick.matchId)}
-              match={byId.get(pick.matchId)}
+              game={m}
+              match={byId.get(m.matchId)}
+              matches={matches}
               index={i}
+              valuePicks={analysis.picks.filter((p) => p.matchId === m.matchId)}
               slip={slip}
+              open={openIds.has(m.matchId)}
+              onToggle={() => toggle(m.matchId)}
               onHelp={onHelp}
             />
           ))}
-        </ol>
-      ) : (
-        <p className="bet-note">Hoy ninguna cuota paga bien según la IA. Abajo, la recomendación de cada partido.</p>
-      )}
-      {combo.length >= 2 && (
-        <div id="bet-sec-combo" className="bet-anchor">
-          <ComboCard legs={combo} games={games} byId={byId} />
-        </div>
-      )}
-      <h3 className="bet-subhead" id="bet-sec-partidos">
-        Partido a partido <small>{analysis.matches.length}</small>
-      </h3>
-      <ul className="bet-games">
-        {analysis.matches.map((m, i) => (
-          <GameCard
-            key={m.matchId}
-            analysis={analysis}
-            game={m}
-            match={byId.get(m.matchId)}
-            matches={matches}
-            index={i}
-            valued={Boolean(m.pick && analysis.picks.some((p) => pickKey(p) === pickKey(m.pick!)))}
-            slip={slip}
-            open={openIds.has(m.matchId)}
-            onToggle={() => toggle(m.matchId)}
-            onHelp={onHelp}
-          />
-        ))}
-      </ul>
+        </ul>
+      </section>
     </article>
   );
 }
 
-function Record({
+const RECORD_KINDS: { kind: RecordKind; label: string }[] = [
+  { kind: "value", label: "Lo que paga bien" },
+  { kind: "best", label: "Recomendaciones" },
+  { kind: "combo", label: "Combinadas" },
+];
+
+/** The record in one table: each kind, how many hit and the balance at one unit a bet. */
+function RecordTable({
   analyses,
   matches,
-  kind,
   archive,
   competitions,
 }: {
   analyses: BettingAnalysis[];
   matches: Match[];
-  kind: RecordKind;
   archive?: RecordArchive;
   competitions: readonly AnalysisCompetition[];
 }) {
-  // Older analyses no longer on the board still count: their totals were archived.
-  const older = useMemo(() => archivedRecord(archive, competitions, kind), [archive, competitions, kind]);
-  const r = useMemo(() => trackRecord(analyses, matches, kind, older?.totals), [analyses, matches, kind, older]);
-  if (!r.picks) return null;
-  const staked = r.won + r.lost;
+  const rows = useMemo(
+    () =>
+      RECORD_KINDS.map(({ kind, label }) => {
+        // Older analyses no longer on the board still count: their totals were archived.
+        const older = archivedRecord(archive, competitions, kind);
+        return { kind, label, older, r: trackRecord(analyses, matches, kind, older?.totals) };
+      }).filter((row) => row.r.picks > 0),
+    [analyses, matches, archive, competitions],
+  );
+  if (!rows.length) return null;
+  if (rows.every((row) => !row.r.settled))
+    return <p className="bet-note">Se resolverán al acabar los partidos: aquí verás cuántas acierta la IA y su balance.</p>;
+  const since = rows.find((row) => row.older)?.older?.since;
   return (
-    <div className="bet-record-block">
-      <h3 className="bet-subhead">
-        {kind === "value" ? "Apuestas con valor" : kind === "best" ? "Recomendación de cada partido" : "Combinada de valor"}
-        <small>
-          {r.picks} {kind === "combo" ? (r.picks === 1 ? "combinada" : "combinadas") : r.picks === 1 ? "apuesta" : "apuestas"}
-        </small>
-      </h3>
-      {r.settled ? (
-        <div className="bet-record">
-          <div className="bet-tile">
-            <span className="bet-tile-label">Acertadas</span>
-            <span className="bet-tile-value">
-              <strong className="numeral">{r.won}</strong>
-              <small>de {staked}</small>
-            </span>
-            <small>{staked ? Math.round((r.won / staked) * 100) : 0} % de acierto</small>
-          </div>
-          <div className={`bet-tile ${r.units >= 0 ? "is-up" : "is-down"}`}>
-            <span className="bet-tile-label">Balance</span>
-            <span className="bet-tile-value">
-              <strong className="numeral">{units.format(r.units)}</strong>
-              <small>u</small>
-            </span>
-            <small>{r.yield !== null ? `${units.format(Math.round(r.yield * 100))} % por unidad` : "—"}</small>
-          </div>
+    <>
+      <div className="bet-record-table" role="table" aria-label="Historial de aciertos">
+        <div className="bet-record-row is-head" role="row">
+          <span role="columnheader">Tipo</span>
+          <span role="columnheader">Aciertos</span>
+          <span role="columnheader">Balance</span>
         </div>
-      ) : null}
+        {rows.map(({ kind, label, r }) => {
+          const staked = r.won + r.lost;
+          return (
+            <div key={kind} className="bet-record-row" role="row">
+              <span role="cell">
+                <strong>{label}</strong>
+                <small>
+                  {r.picks} en total{r.picks > r.settled ? ` · ${r.picks - r.settled} por resolver` : ""}
+                </small>
+              </span>
+              <span role="cell">
+                {r.settled ? (
+                  <>
+                    <b className="numeral">{r.won}</b>/{staked}
+                    <small> {staked ? Math.round((r.won / staked) * 100) : 0} %</small>
+                  </>
+                ) : (
+                  <small>—</small>
+                )}
+              </span>
+              <span role="cell" className={r.settled ? (r.units >= 0 ? "is-up" : "is-down") : undefined}>
+                {r.settled ? <b className="numeral">{units.format(r.units)} u</b> : <small>—</small>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
       <p className="bet-source">
-        {r.settled
-          ? `Una unidad por ${kind === "combo" ? "combinada a su cuota total" : "apuesta a la cuota del análisis"}${r.void ? `; ${r.void} nulas devuelven la apuesta` : ""}.`
-          : "Se resolverán cuando terminen los partidos."}
-        {r.settled > 0 && r.picks > r.settled && ` ${r.picks - r.settled} por resolver.`}
-        {older && ` Desde el ${shortDay.format(new Date(`${older.since}T12:00:00`))}.`}
+        Una unidad por apuesta a la cuota del análisis; las nulas devuelven la apuesta.
+        {since && ` Desde el ${shortDay.format(new Date(`${since}T12:00:00`))}.`}
       </p>
-    </div>
+    </>
   );
 }
 
@@ -730,9 +690,9 @@ export default function AnalysisPage({ matches, demo, loading }: { matches: Matc
   return (
     <>
       <PageTitle
-        eyebrow="Análisis con IA"
-        title="Apuestas"
-        description="Informe previo a cada día de LaLiga y Champions: las cuotas que pagan de más según la IA, con el mercado y los datos al lado."
+        eyebrow="Con IA"
+        title="Análisis"
+        description="Antes de cada día de LaLiga y Champions, la IA repasa los partidos: qué cuotas pagan bien y qué recomienda."
         titleControl={
           <button type="button" className="masthead-search" aria-label="Cómo leer el análisis" onClick={help}>
             <CircleHelp size={21} strokeWidth={2.3} aria-hidden="true" />
@@ -751,7 +711,6 @@ export default function AnalysisPage({ matches, demo, loading }: { matches: Matc
         ]}
         onChange={setFilter}
       />
-      {demo && <p className="bet-note">Ejemplo con los partidos de la demo.</p>}
       {!demo && (boardLoading || (loading && !board)) ? (
         <SkeletonRows rows={3} label="Cargando el análisis" />
       ) : !demo && error ? (
@@ -799,9 +758,7 @@ export default function AnalysisPage({ matches, demo, loading }: { matches: Matc
               <div className="section-heading">
                 <h2 id="bet-record-title">Historial</h2>
               </div>
-              <Record analyses={analyses} matches={matches} kind="value" archive={board?.archive} competitions={competitions} />
-              <Record analyses={analyses} matches={matches} kind="best" archive={board?.archive} competitions={competitions} />
-              <Record analyses={analyses} matches={matches} kind="combo" archive={board?.archive} competitions={competitions} />
+              <RecordTable analyses={analyses} matches={matches} archive={board?.archive} competitions={competitions} />
               {(fresh ? past : analyses).length > 0 && (
                 <ul className="bet-past-list">
                   {(fresh ? past : analyses).map((a) => (
@@ -816,8 +773,8 @@ export default function AnalysisPage({ matches, demo, loading }: { matches: Matc
       <footer className="bet-disclaimer">
         <strong>+18</strong>
         <p>
-          Información orientativa generada por IA: puede equivocarse y ninguna apuesta es segura. Las cuotas cambian;
-          compruébalas en la casa de apuestas. GalacticBet no gestiona apuestas ni dinero. Juega con responsabilidad:{" "}
+          Orientativo: la IA puede equivocarse y ninguna apuesta es segura. Comprueba las cuotas en la casa de apuestas.
+          GalacticBet no gestiona apuestas ni dinero.{" "}
           <a href="https://www.jugarbien.es" target="_blank" rel="noreferrer">
             jugarbien.es
           </a>
