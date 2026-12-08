@@ -139,6 +139,12 @@ const aliases = [
   ["AFC Ajax", "Ajax"],
   ["Feyenoord Rotterdam", "Feyenoord"],
   ["Celtic FC", "Celtic"],
+  // Football-Data, ESPN and SportAPI write these differently («PAE AEK» / «AEK
+  // Athens», «Slavia Praha» / «Slavia Prague», «Shaktar» / «Shakhtar Donetsk»):
+  // without them, their results waited for Football-Data (8/12/2026).
+  ["FK Shakhtar Donetsk", "Shakhtar Donetsk", "Shakhtar", "Shaktar", "Shakhtar Donetsk FC"],
+  ["AEK Athens FC", "AEK Athens", "PAE AEK", "AEK Athen"],
+  ["SK Slavia Praha", "Slavia Praha", "Slavia Prague", "SK Slavia Prague", "Slavia Prag"],
 ];
 const teamAliases = new Map(
   aliases.flatMap((group) =>

@@ -70,13 +70,30 @@ describe("emparejar los partidos con ESPN", () => {
   });
 
   it("con un solo club en común, solo si no hay duda: otra hora o dos opciones, ninguno", () => {
-    const shaktar = match(0, ["2026-11-25T20:00:00Z", "Shaktar", "Fenerbahçe", "", ""]);
-    const late = { ...event(0, ["2026-11-25T21:00:00Z", "", "", "Shakhtar Donetsk", "Fenerbahce"]) };
-    expect(findEspnEvent(shaktar, [late])).toBeNull();
+    const zvezda = match(0, ["2026-11-25T20:00:00Z", "Crvena Zvezda", "Fenerbahçe", "", ""]);
+    const late = { ...event(0, ["2026-11-25T21:00:00Z", "", "", "Red Star Belgrade", "Fenerbahce"]) };
+    expect(findEspnEvent(zvezda, [late])).toBeNull();
     const two = [
-      event(1, ["2026-11-25T20:00:00Z", "", "", "Shakhtar Donetsk", "Fenerbahce"]),
+      event(1, ["2026-11-25T20:00:00Z", "", "", "Red Star Belgrade", "Fenerbahce"]),
       event(2, ["2026-11-25T20:00:00Z", "", "", "Otro", "Fenerbahce"]),
     ];
-    expect(findEspnEvent(shaktar, two)).toBeNull();
+    expect(findEspnEvent(zvezda, two)).toBeNull();
+  });
+
+  it("los dos clubes casan, como exigen los resultados, en los nombres de esta Champions", () => {
+    // 8/12/2026: AEK 3-3 Galatasaray and Bayern 3-5 Slavia waited for Football-Data.
+    const pairs: [string, string][] = [
+      ["PAE AEK", "AEK Athens"],
+      ["Slavia Praha", "Slavia Prague"],
+      ["Shaktar", "Shakhtar Donetsk"],
+      ["Bayern", "Bayern Munich"],
+    ];
+    for (const [ours, espn] of pairs) expect(sameTeam(ours, espn), `${ours} / ${espn}`).toBe(true);
+    for (const [ours, sport] of [["PAE AEK", "AEK Athens FC"], ["Slavia Praha", "SK Slavia Prague"]] as const)
+      expect(sameTeam(ours, sport), `${ours} / ${sport}`).toBe(true);
+    // Other clubs that share a word stay apart.
+    expect(sameTeam("PAE AEK", "AEK Larnaca")).toBe(false);
+    expect(sameTeam("Slavia Praha", "Sparta Praha")).toBe(false);
+    expect(sameTeam("Shaktar", "Dynamo Kyiv")).toBe(false);
   });
 });

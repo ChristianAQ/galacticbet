@@ -11,6 +11,7 @@ import StackNavigator from "./components/StackNavigator";
 import PullToRefresh from "./components/PullToRefresh";
 import ContextMenuHost from "./components/ContextMenu";
 import { ConsentPrompt } from "./components/AnalyticsConsent";
+import { ReinstallHint, useReinstallHint } from "./components/ReinstallHint";
 import { screen } from "./lib/analytics";
 import { Empty, PageTitle, readableError } from "./components/ui";
 import {
@@ -105,6 +106,7 @@ export default function App() {
   const [login, setLogin] = useState(false);
   const updateReady = useUpdateReady();
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [reinstall, dismissReinstall] = useReinstallHint();
   useEffect(() => interceptLinks(), []);
   // A tapped aviso while the app is open: go to the screen it is about.
   useEffect(() => {
@@ -452,7 +454,10 @@ export default function App() {
             )
           )}
           <ContextMenuHost />
-          <ConsentPrompt hidden={demo || login || Boolean(error) || (updateReady && !updateDismissed)} />
+          {reinstall && !error && !login && !(updateReady && !updateDismissed) && (
+            <ReinstallHint onDismiss={dismissReinstall} />
+          )}
+          <ConsentPrompt hidden={demo || login || reinstall || Boolean(error) || (updateReady && !updateDismissed)} />
           {login && (
             <LoginModal
               close={() => setLogin(false)}
