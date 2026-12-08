@@ -12,6 +12,7 @@ import { syncMatchInsights } from "./syncMatchInsights";
 import { syncNews } from "./syncNews";
 import { syncOdds } from "./syncOdds";
 import { syncTeamDirectory } from "./syncTeamDirectory";
+import { syncTeamStats } from "./syncTeamStats";
 
 export const SYNC_STATUS_DOC = "syncStatus/football";
 
@@ -143,6 +144,12 @@ export async function officialSync(db: Firestore, token: string) {
         "::warning::No se pudieron actualizar los detalles complementarios de ESPN. Los calendarios y puntos oficiales ya se han sincronizado.",
       );
     }
+  }
+  // Each team's corners, from the match statistics stored above (Firestore only).
+  try {
+    await syncTeamStats(db, [...cache.values()].flat());
+  } catch {
+    console.warn("Córners: se conserva la edición anterior.");
   }
   const oddsKey = process.env.ODDS_API_KEY?.trim();
   if (oddsKey) {

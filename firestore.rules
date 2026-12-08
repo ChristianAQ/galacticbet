@@ -36,6 +36,8 @@ service cloud.firestore {
   match /teamDirectory/featured { allow get: if true; }
   match /news/football { allow get: if true; }
   match /leagueStats/{id} { allow get: if id.matches('^(PD|CL|PL)-[0-9]{4}$'); }
+  // Each finished match's corners (ESPN statistics), added up per team in the app.
+  match /teamStats/{id} { allow get: if id.matches('^(PD|CL|PL)-[0-9]{4}$'); }
   match /matchInsights/{id} { allow get: if true; }
   // Single public live board (scores, minute, goals and cards); backend writes only.
   match /live/football { allow get: if true; }

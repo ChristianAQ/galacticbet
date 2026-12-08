@@ -16,7 +16,6 @@ const labels: Record<string, string> = {
   "Remates a puerta": "Tiros a puerta",
   "Pases completados": "Pases completados",
   "Precisión de pase": "Precisión de pases",
-  Córners: "Saques de esquina",
 };
 // Older ESPN snapshots stored the pass ratio (0.9) as "0.9%".
 const shown = (label: string, value: string) =>

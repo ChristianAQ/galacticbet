@@ -41,6 +41,7 @@ import {
 import { LEAGUE_STAGES, leagueTable, seasonLeagueTable, teamKey } from "../lib/leagueTable";
 import { haptic } from "../lib/motion";
 import { useLeagueStats } from "../lib/useLeagueStats";
+import { useTeamCorners } from "../lib/useTeamStats";
 import { matchPageTabLabels, matchPageTabs } from "../lib/matchDetailTabs";
 import { headToHead, knockoutContext } from "../lib/matchInsights";
 import {
@@ -208,6 +209,7 @@ function MatchView({
   const [sheet, setSheet] = useState<{ side: "home" | "away"; origin: HTMLElement } | null>(null);
   const sheetAt = sheet ? sheetIndex(sheet.side) : -1;
   const sheetStats = useLeagueStats(sheet ? match.seasonId : "", demo);
+  const sheetCorners = useTeamCorners(sheet ? match.seasonId : "", demo, seasonMatches);
   const openSheet = (side: "home" | "away", origin: HTMLElement) => {
     if (sheetIndex(side) < 0) return;
     haptic();
@@ -384,6 +386,7 @@ function MatchView({
             competition={competitionCode(match.competition)}
             seasonId={match.seasonId}
             onClose={() => setSheet(null)}
+            corners={sheetCorners}
           />
         </Suspense>
       )}

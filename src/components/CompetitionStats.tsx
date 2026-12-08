@@ -16,6 +16,8 @@ import {
 } from "../lib/seasonFigures";
 import { ColumnChart, RowBar } from "./Charts";
 import { useLeagueStats } from "../lib/useLeagueStats";
+import { cornerBoards, cornerLines } from "../lib/teamStats";
+import { useTeamCorners } from "../lib/useTeamStats";
 import PlayerCards, { type CardPlayer } from "./PlayerCard";
 import RankingCard from "./RankingCard";
 import { SkeletonRows } from "./Skeleton";
@@ -307,6 +309,10 @@ export default function CompetitionStats({
   );
   const lines = useMemo(() => teamLines(own), [own]);
   const boards = useMemo(() => teamBoards(lines), [lines]);
+  const corners = useTeamCorners(seasonId, demo, own);
+  const cornerTeams = useMemo(() => (corners ? cornerLines(own, corners) : []), [own, corners]);
+  const cornerTop = useMemo(() => cornerBoards(cornerTeams), [cornerTeams]);
+  const counted = useMemo(() => own.filter((m) => corners?.[m.id]).length, [own, corners]);
   const started = lines.length > 0;
   const uneven = new Set(lines.map((t) => t.played)).size > 1;
   return (
@@ -333,10 +339,18 @@ export default function CompetitionStats({
             <RankingCard title="Porterías a cero" unit="a cero" rows={boards.cleanSheets} />
             <RankingCard title="Mejor local" unit="puntos" rows={boards.home} />
             <RankingCard title="Mejor visitante" unit="puntos" rows={boards.away} />
+            {cornerTeams.length > 0 && (
+              <>
+                <RankingCard title="Más córners" unit="por partido" rows={cornerTop.won} format={(n) => oneDecimal.format(n)} />
+                <RankingCard title="Menos córners en contra" unit="por partido" rows={cornerTop.conceded} format={(n) => oneDecimal.format(n)} />
+              </>
+            )}
           </div>
           <p className="league-source">
             Calculado con los resultados oficiales a 90 minutos de {competitionName(competition, true)}{" "}
             {seasonLabel(seasonId)}.
+            {counted > 0 &&
+              ` Córners por partido según las estadísticas de ESPN (${counted} ${counted === 1 ? "partido" : "partidos"}).`}
           </p>
         </section>
       )}

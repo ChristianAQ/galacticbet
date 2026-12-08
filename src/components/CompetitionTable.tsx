@@ -3,6 +3,7 @@ import { competitionCode } from "../lib/competitions";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { haptic } from "../lib/motion";
 import { useLeagueStats } from "../lib/useLeagueStats";
+import { useTeamCorners } from "../lib/useTeamStats";
 import { competitionName } from "../lib/competitions";
 import type { Match } from "../lib/domain";
 import { seasonLeagueTable } from "../lib/leagueTable";
@@ -17,11 +18,13 @@ export default function CompetitionTable({
   competition,
   seasonId,
   loading = false,
+  demo = false,
 }: {
   matches: Match[];
   competition: string;
   seasonId: string;
   loading?: boolean;
+  demo?: boolean;
 }) {
   const rows = useMemo(
     () => seasonLeagueTable(matches, competition, seasonId),
@@ -35,6 +38,7 @@ export default function CompetitionTable({
     () => matches.filter((m) => m.competition === competition && m.seasonId === seasonId),
     [matches, competition, seasonId],
   );
+  const corners = useTeamCorners(sheet ? seasonId : "", demo, own);
   return (
     <section className="competition-table-panel" aria-busy={loading}>
       <header className="standings-heading">
@@ -83,6 +87,7 @@ export default function CompetitionTable({
                 competition={code}
                 seasonId={seasonId}
                 onClose={() => setSheet(null)}
+                corners={corners}
               />
             </Suspense>
           )}

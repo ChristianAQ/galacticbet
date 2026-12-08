@@ -26,6 +26,7 @@ export default function RankingCard({
   unavailable,
   note,
   featured = false,
+  format,
 }: {
   title: string;
   unit: string;
@@ -35,6 +36,8 @@ export default function RankingCard({
   note?: string;
   /** The first board of each block highlights its leader(s). */
   featured?: boolean;
+  /** How the number reads («5,3»), when it is not a count. */
+  format?: (value: number) => string;
 }) {
   // Equal values side by side share the position: 1, 1, 3… (a board sorted by
   // something else, like goals per match, can have equal totals apart).
@@ -63,7 +66,7 @@ export default function RankingCard({
                 {r.team && <small>{r.team}</small>}
               </span>
               <span className="league-ranking-value">
-                <strong className="numeral">{r.value}</strong>
+                <strong className="numeral">{format ? format(r.value) : r.value}</strong>
                 <small>{unitOf(unit, r.value)}</small>
               </span>
             </li>

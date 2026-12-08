@@ -380,6 +380,7 @@ export default function MatchesPage({
             competition={competition}
             seasonId={seasonId}
             loading={loading}
+            demo={demo}
           />
         ) : tab === "noticias" ? (
           loading ? (

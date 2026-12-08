@@ -56,6 +56,10 @@ describe.skipIf(!enabled)("Firestore: permisos reales del backend", () => {
     await assertFails(getDocs(collection(db, "leagueStats")));
     await assertFails(setDoc(doc(db, "leagueStats/CL-2026"), {rankings:{}}));
     await assertFails(setDoc(doc(env.authenticatedContext("alice").firestore(), "leagueStats/CL-2026"), {rankings:{}}));
+    await assertSucceeds(getDoc(doc(db, "teamStats/CL-2026")));
+    await assertFails(getDoc(doc(db, "teamStats/CDR-2026")));
+    await assertFails(getDocs(collection(db, "teamStats")));
+    await assertFails(setDoc(doc(env.authenticatedContext("alice").firestore(), "teamStats/CL-2026"), {corners:{}}));
   });
   it("guarda la suscripción de avisos solo en la cuenta propia y hacia servicios de avisos", async () => {
     const id = "a".repeat(64);

@@ -18,10 +18,12 @@ import {
 import CardDeck from "./CardDeck";
 import { GoalsChart, Meter, PositionChart, ResultSplit } from "./Charts";
 import { Crest } from "./ui";
+import { cornerLines, perMatch } from "../lib/teamStats";
 import "../styles/teamCard.css";
 
 const RESULT = { win: "V", draw: "E", loss: "D" } as const;
 const RESULT_NAME = { win: "Victoria", draw: "Empate", loss: "Derrota" } as const;
+const oneDecimal = new Intl.NumberFormat("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const twoDecimals = new Intl.NumberFormat("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const when = new Intl.DateTimeFormat("es", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const shortDate = new Intl.DateTimeFormat("es", { day: "numeric", month: "short" });
@@ -72,6 +74,7 @@ export function TeamSheetCard({
   seasonId,
   titleId,
   onMatch,
+  corners,
 }: {
   rows: LeagueRow[];
   index: number;
@@ -81,9 +84,11 @@ export function TeamSheetCard({
   seasonId: string;
   titleId: string;
   onMatch: (id: string) => void;
+  corners?: Record<string, [number, number]> | null;
 }) {
   const sheet = teamSheet(rows, index, matches, scorers);
   const { row } = sheet;
+  const cornerLine = corners ? cornerLines(matches, corners).find((l) => l.key === row.key) : undefined;
   const history = positionHistory(matches, row.key);
   const recent = sheet.games.slice(-10).map((g) => ({
     label: `${g.home ? "contra" : "en casa de"} ${g.opponent} · ${shortDate.format(new Date(g.utcDate))}`,
@@ -212,6 +217,28 @@ export function TeamSheetCard({
             </p>
           </section>
         )}
+        {cornerLine && (
+          <section className="team-sheet-section">
+            <h3>Córners</h3>
+            <dl className="team-sheet-figures is-three">
+              <div>
+                <dt>A favor</dt>
+                <dd className="numeral">{cornerLine.won}</dd>
+              </div>
+              <div>
+                <dt>En contra</dt>
+                <dd className="numeral">{cornerLine.conceded}</dd>
+              </div>
+              <div>
+                <dt>A favor/partido</dt>
+                <dd className="numeral">{oneDecimal.format(perMatch(cornerLine.won, cornerLine.played))}</dd>
+              </div>
+            </dl>
+            <p className="team-sheet-muted">
+              En {cornerLine.played} {cornerLine.played === 1 ? "partido" : "partidos"} con estadísticas de ESPN.
+            </p>
+          </section>
+        )}
         {sheet.scorers.length > 0 && (
           <section className="team-sheet-section">
             <h3>Sus goleadores</h3>
@@ -248,6 +275,7 @@ export default function TeamCards({
   competition,
   seasonId,
   onClose,
+  corners,
 }: {
   rows: LeagueRow[];
   start: number;
@@ -257,6 +285,7 @@ export default function TeamCards({
   competition: CompetitionCode;
   seasonId: string;
   onClose: () => void;
+  corners?: Record<string, [number, number]> | null;
 }) {
   // The sheet stays open under the match: going back finds it as it was.
   // The match already on screen: just put the sheet away.
@@ -286,6 +315,7 @@ export default function TeamCards({
           seasonId={seasonId}
           titleId={titleId}
           onMatch={openMatch}
+          corners={corners}
         />
       )}
     />
@@ -302,6 +332,7 @@ export function SingleTeamSheet({
   competition,
   seasonId,
   onClose,
+  corners,
 }: {
   rows: LeagueRow[];
   index: number;
@@ -311,6 +342,7 @@ export function SingleTeamSheet({
   competition: CompetitionCode;
   seasonId: string;
   onClose: () => void;
+  corners?: Record<string, [number, number]> | null;
 }) {
   // The sheet stays open under the match: going back finds it as it was.
   // The match already on screen: just put the sheet away.
@@ -338,6 +370,7 @@ export function SingleTeamSheet({
           seasonId={seasonId}
           titleId={titleId}
           onMatch={openMatch}
+          corners={corners}
         />
       )}
     />

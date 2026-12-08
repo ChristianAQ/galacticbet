@@ -132,6 +132,9 @@
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
+.team-sheet-figures.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .team-sheet-figures > div {
   display: flex;
   flex-direction: column-reverse;
