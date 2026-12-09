@@ -827,6 +827,12 @@ export function normalizeMatchups(
     .slice(0, 5);
 }
 
+/** The event a summary describes (identity, state and score), from its header. */
+export function summaryEvent(value: unknown, competition: Match["competition"]): EspnEvent | null {
+  const header = row(row(value).header);
+  const competitions = rows(header.competitions);
+  return competitions.length === 1 ? eventFromCompetition(competitions[0], competition, header.id) : null;
+}
 export function normalizeEspnSummary(
   value: unknown,
   match: Match,

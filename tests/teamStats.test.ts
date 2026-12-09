@@ -11,6 +11,7 @@ import {
   validTeamStats,
 } from "../src/lib/teamStats";
 import { syncTeamStats } from "../scripts/syncTeamStats";
+import type { EspnClient, EspnEvent } from "../scripts/espn";
 
 const match = (id: string, home: string, away: string, over: Partial<Match> = {}): Match => ({
   id,
@@ -104,6 +105,9 @@ describe("sincronizar los córners", () => {
     return { db, reads };
   };
   const now = Date.parse("2026-12-09T00:00:00Z");
+  /** ESPN with no match: the stored files are the only source. */
+  const noEspn: EspnClient = { scoreboard: async () => [], summary: async () => ({}) };
+  const quiet = { now, log: () => {}, client: noEspn, pause: 0 };
 
   it("guarda los córners finales y en la siguiente pasada solo relee los recientes", async () => {
     const old = match("old", "Roma", "Sporting CP", { utcDate: "2026-11-01T20:00:00Z" });
@@ -115,11 +119,11 @@ describe("sincronizar los córners", () => {
       ["matchInsights/live", { insight: insight(live, "3", "1", "2026-12-08T21:00:00Z") }],
     ]);
     const { db, reads } = fakeDb(docs);
-    await syncTeamStats(db, [old, fresh, live], { now, log: () => {} });
+    await syncTeamStats(db, [old, fresh, live], quiet);
     expect(docs.get("teamStats/CL-2026")).toMatchObject({ corners: { old: [6, 4], fresh: [8, 2] } });
     expect(reads.sort()).toEqual(["matchInsights/fresh", "matchInsights/old"]);
     reads.length = 0;
-    await syncTeamStats(db, [old, fresh, live], { now, log: () => {} });
+    await syncTeamStats(db, [old, fresh, live], quiet);
     expect(reads).toEqual(["matchInsights/fresh"]);
   });
 
@@ -129,7 +133,62 @@ describe("sincronizar los córners", () => {
       ["matchInsights/m", { insight: insight(m, "5", "1", "2026-12-08T21:30:00Z") }],
     ]);
     const { db } = fakeDb(docs);
-    await syncTeamStats(db, [m], { now, log: () => {} });
+    await syncTeamStats(db, [m], quiet);
     expect(docs.get("teamStats/CL-2026")).toBeUndefined();
+  });
+
+  it("busca en ESPN los partidos terminados sin córners y solo acepta el final", async () => {
+    const m = match("m", "Roma", "Sporting CP", { utcDate: "2026-11-01T20:00:00Z", homeScore: 2, awayScore: 1 });
+    const event: EspnEvent = {
+      id: "99", competition: "CL", kickoff: m.utcDate, home: "AS Roma", away: "Sporting CP",
+      homeId: "10", awayId: "20", state: "STATUS_FULL_TIME", homeScore: 2, awayScore: 1,
+    };
+    const team = (id: string, name: string, score: string, side: string) => ({ homeAway: side, score, team: { id, displayName: name } });
+    const summary = {
+      header: {
+        id: "99",
+        league: { slug: "uefa.champions" },
+        competitions: [{ id: "99", date: m.utcDate, status: { type: { name: "STATUS_FULL_TIME" } }, competitors: [team("10", "AS Roma", "2", "home"), team("20", "Sporting CP", "1", "away")] }],
+      },
+      boxscore: {
+        teams: [
+          { team: { id: "10" }, statistics: [{ name: "wonCorners", displayValue: "7" }] },
+          { team: { id: "20" }, statistics: [{ name: "wonCorners", displayValue: "3" }] },
+        ],
+      },
+    };
+    const calls: string[] = [];
+    const client = (state: string): EspnClient => ({
+      scoreboard: async (_c, from, to) => (calls.push(`scoreboard ${from}-${to}`), [{ ...event, state }]),
+      summary: async (_c, id) => (calls.push(`summary ${id}`), summary),
+    });
+    // A file read before kick-off already names the ESPN event: only its summary is needed.
+    const docs = new Map<string, Record<string, unknown>>([
+      ["matchInsights/m", { insight: { ...insight(m, "0", "0", "2026-11-01T12:00:00Z"), eventId: "99", statistics: [] } }],
+    ]);
+    const { db } = fakeDb(docs);
+    await syncTeamStats(db, [m], { ...quiet, client: client("STATUS_FULL_TIME") });
+    expect(calls).toEqual(["summary 99"]);
+    expect(docs.get("teamStats/CL-2026")).toMatchObject({ corners: { m: [7, 3] } });
+    // Once counted, ESPN is not asked again.
+    calls.length = 0;
+    await syncTeamStats(db, [m], { ...quiet, client: client("STATUS_FULL_TIME") });
+    expect(calls).toEqual([]);
+    // Without a file, the round's scoreboard finds the event first.
+    const bare = fakeDb(new Map());
+    await syncTeamStats(bare.db, [m], { ...quiet, client: client("STATUS_FULL_TIME") });
+    expect(calls).toEqual(["scoreboard 20261101-20261101", "summary 99"]);
+    // A match ESPN has not closed yet gives no figure.
+    calls.length = 0;
+    const open = fakeDb(new Map());
+    await syncTeamStats(open.db, [m], { ...quiet, client: client("STATUS_SECOND_HALF") });
+    expect(calls).toEqual(["scoreboard 20261101-20261101"]);
+  });
+
+  it("si ESPN falla, conserva lo que ya tenía", async () => {
+    const m = match("m", "Roma", "Sporting CP", { utcDate: "2026-11-01T20:00:00Z" });
+    const { db } = fakeDb(new Map());
+    const failing: EspnClient = { scoreboard: async () => Promise.reject(new Error("429")), summary: async () => ({}) };
+    await expect(syncTeamStats(db, [m], { ...quiet, client: failing })).resolves.toBeUndefined();
   });
 });
