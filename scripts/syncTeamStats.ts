@@ -12,8 +12,10 @@ const FINAL_AFTER = 115 * MINUTE;
 /** Recent matches are read again for a while, in case ESPN corrects a count. */
 const RECHECK = 3 * 24 * 60 * MINUTE;
 
-/** ESPN requests per season and run (below the client's own cap of 50). */
-const MAX_REQUESTS = 45;
+/** ESPN requests per season and run: the client's own cap. */
+const MAX_REQUESTS = 50;
+/** A scoreboard over several days can fall back to one request per day (five at most). */
+const SCOREBOARD_COST = 5;
 const FINAL_STATE = /^STATUS_(FULL_TIME|FINAL)/;
 
 /**
@@ -106,7 +108,7 @@ async function cornersFromEspn(
 ) {
   const found = new Map<string, [number, number]>();
   const wait = () => new Promise((resolve) => setTimeout(resolve, pause));
-  const open = () => !budget.stopped && budget.requests < MAX_REQUESTS;
+  const open = (cost = 1) => !budget.stopped && budget.requests + cost <= MAX_REQUESTS;
   const newest = (a: Match, b: Match) => Date.parse(b.utcDate) - Date.parse(a.utcDate);
   // Only a finished ESPN match with the same score gives final figures.
   const final = (event: EspnEvent | null, match: Match): event is EspnEvent =>
@@ -135,8 +137,8 @@ async function cornersFromEspn(
     const windows = insightCalendarWindows(unknown).sort((a, b) => b.to.localeCompare(a.to));
     const byId = new Map(unknown.map((m) => [m.id, m]));
     for (const window of windows) {
-      if (!open()) break;
-      budget.requests++;
+      if (!open(SCOREBOARD_COST)) break;
+      budget.requests += SCOREBOARD_COST;
       const events = await client.scoreboard(window.competition, window.from, window.to);
       await wait();
       for (const match of window.matchIds.map((id) => byId.get(id)!).sort(newest)) {
