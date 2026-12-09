@@ -14,8 +14,8 @@ const RECHECK = 3 * 24 * 60 * MINUTE;
 
 /** ESPN requests per season and run: the client's own cap. */
 const MAX_REQUESTS = 50;
-/** A scoreboard over several days can fall back to one request per day (five at most). */
-const SCOREBOARD_COST = 5;
+/** A scoreboard over several days can be refused and fall back to one request per day (six in all). */
+const SCOREBOARD_COST = 6;
 const FINAL_STATE = /^STATUS_(FULL_TIME|FINAL)/;
 
 /**
