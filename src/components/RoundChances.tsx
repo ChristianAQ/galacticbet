@@ -1,7 +1,9 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, History } from "lucide-react";
 import { useContext, useEffect, useId, useMemo, useState } from "react";
+import { playedDuel } from "../lib/aiDuel";
 import { predictionSummary, type Match, type Mode, type Outcome } from "../lib/domain";
-import type { MachineRound } from "../lib/machinePicks";
+import type { MachinePicks, MachineRound } from "../lib/machinePicks";
+import { AiDuelHistory, AiMark, DuelMatchList } from "./AiDuel";
 import { haptic } from "../lib/motion";
 import { impliedProbabilities, type OddsBoard } from "../lib/odds";
 import { roundBoard, type RoundPlayer } from "../lib/roundBoard";
@@ -26,15 +28,7 @@ function signName(sign: Outcome, m: Match) {
   return sign === "1" ? `Gana ${m.home}` : sign === "2" ? `Gana ${m.away}` : "Empate";
 }
 
-/** The AI's mark, small: it plays, but it is not one of the group. */
-export function AiMark() {
-  return (
-    <span className="ai-mark">
-      <Sparkles size={11} strokeWidth={2.6} aria-hidden="true" />
-      IA
-    </span>
-  );
-}
+export { AiMark };
 
 /** Folded or not, the panel stays as you left it while you move around the app. */
 let remembered = false;
@@ -61,6 +55,7 @@ export default function RoundChances({
   userId,
   machineRound,
   rival,
+  archive,
 }: {
   matches: Match[];
   players: RoundPlayer[];
@@ -70,10 +65,13 @@ export default function RoundChances({
   machineRound?: MachineRound;
   /** «IA», with its slip of the round. */
   rival?: RoundPlayer;
+  /** For «Ver todo el histórico»: the season's matches and the AI's slips in it. */
+  archive?: { groupId: string; seasonId: string; title: string; matches: Match[]; machine?: MachinePicks };
 }) {
   const titleId = useId();
   const bodyId = useId();
   const [expanded, setExpanded] = useState(remembered);
+  const [showHistory, setShowHistory] = useState(false);
   const toggle = () => {
     haptic();
     remembered = !expanded;
@@ -129,6 +127,8 @@ export default function RoundChances({
   );
   const byId = new Map(matches.map((m) => [m.id, m]));
   const versus = me && rival && points ? { me: points.get(me.id)!, ai: points.get(rival.id)! } : null;
+  // Each match already played or in play, resolved for you and the AI.
+  const played = me && rival ? playedDuel(matches, mode, me.picks, rival.picks) : [];
   // Alone with the AI: the panel is your duel. With nobody to play, nothing.
   if (!group && !versus) return null;
   if (group && !result) return null;
@@ -151,26 +151,9 @@ export default function RoundChances({
           ? "Misma quiniela que la IA"
           : "Probabilidad de ganarle";
 
-  /* ---------- Folded: the chart of who is likelier to win ---------- */
-  const chart = group ? (
-    <ol className="chances-list">
-      {[...players]
-        .sort((a, b) => result!.win[b.id] - result!.win[a.id] || a.id.localeCompare(b.id))
-        .map((p) => (
-          <li key={p.id} className={p.id === userId ? "is-me" : undefined}>
-            <span className="chances-name">
-              {p.name}
-              {p.id === userId && <small> · Tú</small>}
-            </span>
-            <span className="chances-bar" aria-hidden="true">
-              <i style={{ transform: `scaleX(${result!.win[p.id]})` }} />
-            </span>
-            <b className="chances-value">{pct(result!.win[p.id])}</b>
-          </li>
-        ))}
-    </ol>
-  ) : odd ? (
+  const duelChart = odd && (
     <div className="duel-chart">
+      <p className="duel-chart-caption">Probabilidad de acabar por delante</p>
       <p className="duel-labels" aria-hidden="true">
         <span className="is-me">
           Tú <b>{pct(odd.you)}</b>
@@ -190,30 +173,60 @@ export default function RoundChances({
         {odd.ai >= 0.005 && <i className="is-ai" style={{ flexGrow: odd.ai }} />}
       </div>
     </div>
-  ) : (
-    <p className="duel-verdict">
-      {versus!.me.points > versus!.ai.points
-        ? `Le has ganado a la IA: ${versus!.me.points} a ${versus!.ai.points}.`
-        : versus!.me.points < versus!.ai.points
-          ? `Esta jornada se la lleva la IA: ${versus!.ai.points} a ${versus!.me.points}.`
-          : `Empate con la IA: ${versus!.me.points} a ${versus!.ai.points}.`}
+  );
+  const verdict = versus && (
+    <p className={`duel-verdict is-${versus.me.points > versus.ai.points ? "me" : versus.me.points < versus.ai.points ? "ai" : "even"}`}>
+      {versus.me.points > versus.ai.points
+        ? "Le has ganado la jornada a la IA."
+        : versus.me.points < versus.ai.points
+          ? "Esta jornada se la lleva la IA."
+          : "Empate con la IA en esta jornada."}
     </p>
   );
 
+  /* ---------- Folded: the chart of who is likelier to win ---------- */
+  const chart = group ? (
+    <ol className="chances-list">
+      {[...players]
+        .sort((a, b) => result!.win[b.id] - result!.win[a.id] || a.id.localeCompare(b.id))
+        .map((p) => (
+          <li key={p.id} className={p.id === userId ? "is-me" : undefined}>
+            <span className="chances-name">
+              {p.name}
+              {p.id === userId && <small> · Tú</small>}
+            </span>
+            <span className="chances-bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${result!.win[p.id]})` }} />
+            </span>
+            <b className="chances-value">{pct(result!.win[p.id])}</b>
+          </li>
+        ))}
+    </ol>
+  ) : (
+    <>
+      <div className="duel-board" role="group" aria-label={`Puntos de la jornada: tú ${versus!.me.points}, IA ${versus!.ai.points}`}>
+        <span className="duel-side is-me">
+          <span className="duel-side-who">Tú</span>
+          <b>{versus!.me.points}</b>
+          {versus!.me.livePoints > 0 && <small title="Si terminaran así">+{versus!.me.livePoints}</small>}
+        </span>
+        <span className="duel-board-mid">{undecided ? "puntos" : "final"}</span>
+        <span className="duel-side is-ai">
+          {versus!.ai.livePoints > 0 && <small title="Si terminaran así">+{versus!.ai.livePoints}</small>}
+          <b>{versus!.ai.points}</b>
+          <span className="duel-side-who">
+            <AiMark />
+          </span>
+        </span>
+      </div>
+      {odd ? duelChart : verdict}
+    </>
+  );
   /* ---------- Unfolded: the points, what you need, how it is worked out ---------- */
-  const score = !group && odd && versus && (
-    <div className="chances-block">
-      <h4>Puntos de la jornada</h4>
-      <p className="duel-score">
-        <span className="is-me">
-          Tú <b>{versus.me.points}</b>
-          {versus.me.livePoints > 0 && <small title="Si terminaran así">+{versus.me.livePoints}</small>}
-        </span>
-        <span>
-          <AiMark /> <b>{versus.ai.points}</b>
-          {versus.ai.livePoints > 0 && <small title="Si terminaran así">+{versus.ai.livePoints}</small>}
-        </span>
-      </p>
+  const resolved = !group && played.length > 0 && (
+    <div className="chances-block duel-resolved">
+      <h4>Partido a partido</h4>
+      <DuelMatchList rows={played} />
     </div>
   );
   const need = group && needs.length > 0 && (
@@ -345,7 +358,7 @@ export default function RoundChances({
     </p>
   );
   // Alone against the AI with the same picks in everything left: only the chart.
-  const hasDetails = !identical && Boolean(score || need || duelNeed || versusLine || note);
+  const hasDetails = Boolean(resolved) || (!identical && Boolean(need || duelNeed || versusLine || note));
   const foldable = hasDetails;
 
   return (
@@ -387,13 +400,39 @@ export default function RoundChances({
       {foldable && (
         <div id={bodyId} className="chances-body" inert={!expanded}>
           <div className="chances-body-inner">
-            {score}
+            {resolved}
             {need}
             {duelNeed}
             {versusLine}
             {note}
           </div>
         </div>
+      )}
+      {archive && (
+        <button
+          type="button"
+          className="duel-history-button"
+          onClick={() => {
+            haptic();
+            setShowHistory(true);
+          }}
+        >
+          <History size={16} aria-hidden="true" />
+          <span>Ver todo el histórico</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
+      {archive && showHistory && me && (
+        <AiDuelHistory
+          userId={me.id}
+          groupId={archive.groupId}
+          seasonId={archive.seasonId}
+          title={archive.title}
+          mode={mode}
+          matches={archive.matches}
+          machine={archive.machine}
+          onClose={() => setShowHistory(false)}
+        />
       )}
     </section>
   );

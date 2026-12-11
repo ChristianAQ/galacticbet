@@ -61,18 +61,27 @@ Dónde se ven:
   - en un grupo, una línea bajo «¿Quién se lleva la jornada?»: cómo vas
     contra ella y en cuántas simulaciones le ganas;
   - **si juegas solo** (nadie más ha sellado), el panel pasa a ser **Tú
-    contra la IA**: los puntos de los dos (con los del directo), la
-    probabilidad de ganarle, empatar o perder, qué necesitas para ganarle y,
-    al acabar la jornada, quién se la ha llevado. Así nadie juega una jornada
-    sin rival. Sale plegado, como en un grupo; si en todo lo que queda habéis
-    puesto lo mismo que la IA, solo muestra la gráfica (empate seguro) y no
-    se despliega, porque no hay nada más que contar.
+    contra la IA**: arriba, el marcador de puntos de los dos (con los del
+    directo) y la probabilidad de ganarle, empatar o perder o, al acabar la
+    jornada, quién se la ha llevado. Así nadie juega una jornada sin rival.
+    Sale plegado, como en un grupo. Al desplegarlo, **Partido a partido**
+    resuelve cada partido jugado o en juego: el resultado, el pronóstico de
+    cada uno con sus puntos (verde si acierta, rojo si falla) y para quién ha
+    sido («Para ti», «Para la IA», «Mismo pronóstico», «Ninguno acierta»);
+    los que están en juego van primero, con el marcador en rojo.
     **Qué necesitas para ganarle** solo lista los partidos en los que no
     coincidís (los únicos que pueden cambiar quién gana), con lo que ha puesto
     cada uno y, para cada resultado, una barra de quién acabaría por delante
     (tú, empate o la IA) y tu probabilidad; el resultado que te conviene va
     resaltado. Los partidos en los que habéis puesto lo mismo se nombran
     aparte: no cuentan.
+  - **Ver todo el histórico** (al pie del panel, solo o en grupo): una hoja
+    con todas las jornadas terminadas de la temporada entre tú y la IA en ese
+    grupo (las que sellaste): cuántas ha ganado cada uno y cuántas empate,
+    los puntos totales y, jornada a jornada de la más reciente a la más
+    antigua, el marcador y quién la ganó; cada jornada se abre para ver su
+    partido a partido. Tus boletos se leen una vez por jornada y quedan
+    guardados en el dispositivo (`aiDuel.ts`, `AiDuel.tsx`).
   - en el tablero de cada partido, si la IA ha puesto lo mismo que tú, una
     sola fila lo dice («Tú y IA») en vez de dos filas iguales;
 - En Clasificación › Temporada, **Contra la máquina**: tus puntos, los de la

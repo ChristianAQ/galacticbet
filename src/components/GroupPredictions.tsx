@@ -43,6 +43,7 @@ import {
 import { shareFileName } from "../lib/shareSummary";
 import { ghostPlayers } from "../lib/machinePicks";
 import { useMachinePicks } from "../lib/useMachinePicks";
+import { seasonLabel } from "../lib/leagueHub";
 import { samePick } from "../lib/winChances";
 import RoundChances, { AiMark } from "./RoundChances";
 
@@ -225,6 +226,21 @@ export default function GroupPredictions({
     () => (aiVisible ? ghostPlayers(machineRound, mode).find((g) => g.id === "ghost:ai") : undefined),
     [aiVisible, machineRound, mode],
   );
+  const machine = machines.get(seasonId);
+  // «Ver todo el histórico»: the season's matches, your slips in this group and the AI's.
+  const archive = useMemo(
+    () =>
+      rival && !demo
+        ? {
+            groupId,
+            seasonId,
+            title: `${roundTitle.split(" · ")[0]} ${seasonLabel(seasonId)}`,
+            matches: history.filter((m) => m.seasonId === seasonId),
+            machine,
+          }
+        : undefined,
+    [rival, demo, groupId, seasonId, roundTitle, history, machine],
+  );
   const shareReady = players.length > 0 && !loadingOwn && !pending;
   const othersSealed = participants.filter(
     (p) => p.id !== userId && completedIds.includes(p.id),
@@ -273,6 +289,7 @@ export default function GroupPredictions({
           userId={userId}
           machineRound={machineRound}
           rival={rival}
+          archive={archive}
         />
       )}
       {sharing && (
